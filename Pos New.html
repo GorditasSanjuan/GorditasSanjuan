@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gorditas Sanjuan POS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#f5f1e8;color:#222}header{background:#1f7a8c;color:white;padding:12px;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}.logo{width:52px;height:52px;border-radius:50%;background:white;object-fit:contain}.brand{display:flex;align-items:center;gap:10px}h1{font-size:23px;margin:0}.tabs{display:flex;gap:6px;background:white;padding:8px;position:sticky;top:0;z-index:5;overflow:auto}.tab{padding:10px 14px;border:0;border-radius:9px;background:#eee}.tab.active{background:#1f7a8c;color:#fff}.screen{display:none;padding:12px;max-width:1400px;margin:auto}.screen.active{display:block}.layout{display:grid;grid-template-columns:2fr 1fr;gap:12px}.panel{background:white;border:1px solid #ddd5c8;border-radius:13px;padding:13px}.items{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.item{padding:14px 8px;border:1px solid #ddd5c8;border-radius:10px;background:white;font-weight:bold}.item span{display:block;color:#1f7a8c;font-size:18px;margin-top:5px}.cat{font-size:18px;font-weight:bold;border-bottom:2px solid #ddd5c8;padding:10px 0 5px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}input,select,textarea{width:100%;padding:11px;border:1px solid #d8d0c3;border-radius:8px;font-size:16px}.action{padding:12px;border:0;border-radius:9px;color:white;font-weight:bold}.primary{background:#1f7a8c}.ok{background:#237a3b}.danger{background:#b33a3a}.gold{background:#b78b2d}.group{border:2px solid #1f7a8c;border-radius:11px;margin:9px 0;overflow:hidden}.grouphead{background:#e8f2f4;padding:9px;display:flex;justify-content:space-between;align-items:center}.grouphead b{font-size:17px}.productline{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:9px;border-top:1px solid #eee}.qty{display:flex;align-items:center;gap:4px}.qty button{width:34px;height:34px;border:1px solid #ccc;border-radius:7px;background:#fff;font-size:20px}.qty b{min-width:25px;text-align:center}.total{font-size:27px;font-weight:bold;display:flex;justify-content:space-between;margin:12px 0}.choicegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.choice{padding:15px;border:1px solid #ccc;border-radius:9px;background:#fff}.choice.sel{background:#1f7a8c;color:#fff}.modal{display:none;position:fixed;inset:0;background:#0008;align-items:center;justify-content:center;z-index:20;padding:15px}.modal.open{display:flex}.modalcard{background:white;border-radius:13px;padding:15px;max-width:600px;width:100%;max-height:90vh;overflow:auto}.hidden{display:none!important}.note{background:#fff7d9;border:1px solid #e4d17a;border-radius:9px;padding:10px}.table{width:100%;border-collapse:collapse}.table th,.table td{padding:8px;border-bottom:1px solid #eee;text-align:left}.login{max-width:400px;margin:50px auto}.small{font-size:13px;color:#666}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.items{grid-template-columns:repeat(2,1fr)}.productline{grid-template-columns:1fr auto}.productline>.lineprice{grid-column:1/2}.tabs{font-size:14px}}
+@media print{body *{visibility:hidden}.printarea,.printarea *{visibility:visible}.printarea{position:absolute;top:0;left:0;width:100%;padding:10px}}
+</style></head>
+<body>
+
+<div id="login" class="screen active"><div class="panel login">
+<img id="loginLogo" class="logo" style="display:block;margin:auto;width:90px;height:90px"><h2 style="text-align:center">Gorditas Sanjuan</h2>
+<select id="empLogin"></select><br><br><input id="pin" type="password" placeholder="PIN"><br><br>
+<button class="action primary" style="width:100%" onclick="doLogin()">Entrar</button><p class="small">Administrador / 1234</p></div></div>
+
+<div id="app" class="hidden">
+<header><div class="brand"><img id="headLogo" class="logo"><div><h1>Gorditas Sanjuan</h1><small id="who"></small></div></div><button class="action" style="background:white;color:#1f7a8c" onclick="logout()">Salir</button></header>
+<div class="tabs"><button class="tab active" onclick="screen('pos')">Caja</button><button class="tab" onclick="screen('sales')">Ventas</button><button class="tab admin" onclick="screen('settings')">Configuración</button></div>
+
+<section id="pos" class="screen active"><div class="layout">
+<div class="panel"><input id="search" placeholder="Buscar producto..." oninput="renderMenu()"><div id="menu"></div></div>
+<div class="panel">
+<h2 style="margin-top:0">Pedido #<span id="orderno"></span></h2>
+<div class="note"><b>IMPORTANTE:</b> Primero selecciona quién es la persona/grupo en <b>“Agregando para”</b>. Todo lo que toques después quedará separado para esa persona.</div><br>
+<div class="grid2"><select id="activeGroup" onchange="setGroup(this.value)"></select><button class="action gold" onclick="newPerson()">+ Nueva persona</button></div><br>
+<div id="groups"></div>
+<div class="total"><span>Total</span><span id="total">$0</span></div>
+<select id="payment"><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select><br><br>
+<input id="cash" type="number" placeholder="Efectivo recibido" oninput="renderChange()"><p>Cambio: <b id="change">$0</b></p>
+<textarea id="notes" placeholder="Notas generales"></textarea><br><br>
+<div class="grid2"><button class="action danger" onclick="newOrder()">Borrar pedido</button><button class="action ok" onclick="charge()">Cobrar y guardar</button></div>
+<button class="action primary" style="width:100%;margin-top:8px" onclick="printCommand()">Imprimir comanda</button>
+</div></div></section>
+
+<section id="sales" class="screen"><div class="panel"><h2>Ventas</h2><button class="action primary" onclick="exportCSV()">Exportar CSV</button><div style="overflow:auto;margin-top:10px"><table class="table"><thead><tr><th>Pedido</th><th>Fecha</th><th>Total</th><th>Empleado</th></tr></thead><tbody id="sales"></tbody></table></div></div></section>
+
+<section id="settings" class="screen"><div class="panel"><h2>Productos y precios</h2><div class="grid2"><input id="pn" placeholder="Producto"><input id="pp" type="number" placeholder="Precio"><input id="pc" placeholder="Categoría"><select id="pg"><option value="0">Sin guisados</option><option value="1">Permite varios guisados</option></select><button class="action ok" onclick="addProduct()">Agregar</button></div><div id="products" style="overflow:auto;margin-top:10px"></div></div>
+<br><div class="panel"><h2>Guisados</h2><div class="grid2"><input id="fn" placeholder="Nuevo guisado"><button class="action ok" onclick="addFilling()">Agregar</button></div><div id="fillings"></div></div>
+<br><div class="panel"><h2>Logo</h2><input type="file" accept="image/*" onchange="logoUpload(event)"></div>
+<br><div class="panel"><h2>Empleados</h2><div class="grid2"><input id="en" placeholder="Nombre"><input id="ep" placeholder="PIN"><button class="action ok" onclick="addEmployee()">Agregar empleado</button></div><div id="employees"></div></div>
+</section></div>
+
+<div id="fillModal" class="modal"><div class="modalcard"><h2 id="fillTitle">Guisados</h2><p>Toca todos los guisados que llevará ESTE producto.</p><div id="fillChoices" class="choicegrid"></div><br><div class="grid2"><button class="action danger" onclick="closeModal()">Cancelar</button><button class="action ok" onclick="confirmFills()">Agregar al pedido</button></div></div></div>
+<div id="print" class="printarea"></div>
+
+<script>
+const KEY='GS_POS_FINAL';
+let db=JSON.parse(localStorage.getItem(KEY)||'null')||{next:1,employees:[{id:1,name:'Administrador',pin:'1234',role:'admin'}],products:[
+{name:'Gordita',price:22,cat:'Gorditas',multi:1},{name:'Gordita con queso',price:25,cat:'Gorditas',multi:1},{name:'Taco',price:18,cat:'Tacos',multi:1},{name:'Taco con queso',price:20,cat:'Tacos',multi:1},{name:'Burrito',price:25,cat:'Burritos',multi:1},{name:'Burrito con queso',price:30,cat:'Burritos',multi:1},{name:'Bolillo',price:35,cat:'Otros',multi:1},{name:'Bolillo con queso',price:40,cat:'Otros',multi:1},{name:'Migada',price:50,cat:'Otros',multi:1},{name:'Quesadilla de maíz',price:22,cat:'Otros',multi:0},{name:'Quesadilla de harina',price:35,cat:'Otros',multi:0},{name:'Plato chico',price:45,cat:'Platillos',multi:0},{name:'Plato grande',price:60,cat:'Platillos',multi:1},{name:'Guisado 1/2 litro',price:70,cat:'Por litro',multi:1},{name:'Guisado 1 litro',price:140,cat:'Por litro',multi:1},{name:'Arroz o frijoles 1/2 litro',price:40,cat:'Por litro',multi:0},{name:'Arroz o frijoles 1 litro',price:80,cat:'Por litro',multi:0}],fillings:['Frijoles','Bistec a la mexicana','Chicharrón','Deshebrada','Huevo','Nopales'],sales:[],logo:''};
+let emp=null,groups=['Familia'],active='Familia',order=[],pending=null,selected=[];
+
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+function money(n){return '$'+Number(n).toFixed(2)}
+function logo(){let s=db.logo||'data:image/svg+xml;charset=utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="46" fill="white" stroke="#1f7a8c" stroke-width="5"/><text x="50" y="61" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#1f7a8c">GS</text></svg>');loginLogo.src=s;headLogo.src=s}
+function loginList(){empLogin.innerHTML=db.employees.map(e=>`<option value="${e.id}">${e.name}</option>`).join('')}
+function doLogin(){let e=db.employees.find(x=>x.id==empLogin.value&&x.pin==pin.value);if(!e)return alert('PIN incorrecto');emp=e;login.classList.remove('active');login.style.display='none';app.classList.remove('hidden');who.textContent=e.name;document.querySelectorAll('.admin').forEach(x=>x.style.display=e.role==='admin'?'':'none');renderAll()}
+function logout(){location.reload()}
+function screen(id){document.querySelectorAll('#app .screen').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');renderAll()}
+function renderMenu(){let q=search.value.toLowerCase(),g={};db.products.filter(p=>p.name.toLowerCase().includes(q)).forEach(p=>(g[p.cat]??=[]).push(p));menu.innerHTML=Object.entries(g).map(([c,ps])=>`<div class="cat">${c}</div><div class="items">${ps.map((p,i)=>`<button class="item" onclick="pick(${db.products.indexOf(p)})">${p.name}<span>${money(p.price)}</span></button>`).join('')}</div>`).join('')}
+function pick(i){let p=db.products[i];if(p.multi){pending=p;selected=[];fillTitle.textContent=p.name+' — selecciona uno o varios guisados';fillChoices.innerHTML=db.fillings.map((f,i)=>`<button class="choice" onclick="toggleFill(${i})" id="fc${i}">${f}</button>`).join('');fillModal.classList.add('open')}else add(p,[])}
+function toggleFill(i){let f=db.fillings[i],n=selected.indexOf(f);if(n>=0)selected.splice(n,1);else selected.push(f);document.getElementById('fc'+i).classList.toggle('sel',selected.includes(f))}
+function closeModal(){fillModal.classList.remove('open');pending=null;selected=[]}
+function confirmFills(){if(!selected.length&&pending.multi&&!confirm('¿Agregar sin especificar guisado?'))return;add(pending,[...selected]);closeModal()}
+function setGroup(v){active=v;renderOrder()}
+function newPerson(){let n=prompt('Escribe el nombre de la persona (ej. Mamá, Papá, Niño 1):');if(!n)return;n=n.trim();if(!n)return;if(!groups.includes(n))groups.push(n);active=n;renderOrder()}
+function add(p,fills){let fs=[...fills].sort((a,b)=>a.localeCompare(b,'es')),key=p.name+'|'+fs.join('|')+'|'+active,x=order.find(x=>x.key===key);if(x)x.qty++;else order.push({key,name:p.name,price:p.price,fillings:fs,group:active,qty:1});renderOrder()}
+function change(i,d){order[i].qty+=d;if(order[i].qty<=0)order.splice(i,1);renderOrder()}
+function renderOrder(){activeGroup.innerHTML=groups.map(g=>`<option>${g}</option>`).join('');activeGroup.value=active;let out='';groups.forEach(g=>{let a=order.map((x,i)=>({...x,i})).filter(x=>x.group===g);if(!a.length)return;out+=`<div class="group"><div class="grouphead"><b>👤 ${g}</b><span>${money(a.reduce((s,x)=>s+x.qty*x.price,0))}</span></div>`+a.map(x=>`<div class="productline"><div><b>${x.name}</b>${x.fillings.length?'<br><small>'+x.fillings.join(' + ')+'</small>':''}</div><div class="qty"><button onclick="change(${x.i},-1)">−</button><b>${x.qty}</b><button onclick="change(${x.i},1)">+</button></div><b>${money(x.qty*x.price)}</b></div>`).join('')+'</div>'});groups.forEach(g=>{if(!order.some(x=>x.group===g))out+=`<div class="group"><div class="grouphead"><b>👤 ${g}</b><span class="small">Sin productos todavía</span></div></div>`});groups.innerHTML;document.getElementById('groups').innerHTML=out;total.textContent=money(order.reduce((s,x)=>s+x.qty*x.price,0));renderChange()}
+function renderChange(){change.textContent=money(Math.max(0,Number(cash.value||0)-order.reduce((s,x)=>s+x.qty*x.price,0)))}
+function newOrder(){order=[];groups=['Familia'];active='Familia';cash.value='';notes.value='';renderOrder()}
+function charge(){if(!order.length)return alert('Agrega productos');let sale={number:db.next,date:new Date().toISOString(),employee:emp.name,total:order.reduce((s,x)=>s+x.qty*x.price,0),payment:payment.value,groups:[...groups],items:JSON.parse(JSON.stringify(order)),notes:notes.value};db.sales.push(sale);db.next++;save();printSale(sale,'TICKET');newOrder()}
+function printCommand(){if(!order.length)return alert('No hay productos');printSale({number:db.next,date:new Date().toISOString(),employee:emp.name,total:order.reduce((s,x)=>s+x.qty*x.price,0),payment:'',items:order,notes:notes.value},'COMANDA')}
+function printSale(s,title){let groups=[...new Set(s.items.map(x=>x.group||'Familia'))];print.innerHTML=`<div style="font-family:monospace"><h2 style="text-align:center">Gorditas Sanjuan</h2><h3 style="text-align:center">${title}</h3><p>Pedido #${s.number}<br>${new Date(s.date).toLocaleString('es-MX')}<br>Empleado: ${s.employee}</p><hr>`+groups.map(g=>`<h3>👤 ${g}</h3>`+s.items.filter(x=>(x.group||'Familia')===g).map(x=>`<div>${x.qty} x ${x.name}${x.fillings?.length?' — '+x.fillings.join(' + '):''} &nbsp; ${money(x.qty*x.price)}</div>`).join('')).join('')+`<hr><h2>TOTAL ${money(s.total)}</h2></div>`;window.print()}
+function renderSales(){sales.innerHTML=[...db.sales].reverse().map(s=>`<tr><td>#${s.number}</td><td>${new Date(s.date).toLocaleString('es-MX')}</td><td>${money(s.total)}</td><td>${s.employee}</td></tr>`).join('')}
+function exportCSV(){let rows=[['Pedido','Fecha','Empleado','Total','Productos']];db.sales.forEach(s=>rows.push([s.number,s.date,s.employee,s.total,s.items.map(x=>`${x.group}: ${x.qty}x ${x.name} ${x.fillings.join('+')}`).join(' | ')]));let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(x=>`"${String(x).replaceAll('"','""')}"`).join(',')).join('\\n')],{type:'text/csv'}));a.download='ventas_gorditas_sanjuan.csv';a.click()}
+function addProduct(){let n=pn.value.trim(),p=Number(pp.value),c=pc.value.trim();if(!n||!p||!c)return alert('Completa producto, precio y categoría');db.products.push({name:n,price:p,cat:c,multi:pg.value==='1'});save();pn.value=pp.value=pc.value='';renderAll()}
+function renderProducts(){products.innerHTML=db.products.map((p,i)=>`<div style="padding:7px;border-bottom:1px solid #eee"><b>${p.name}</b> — <input style="width:90px" type="number" value="${p.price}" onchange="db.products[${i}].price=Number(this.value);save()">${p.multi?' · Varios guisados':''} <button onclick="db.products.splice(${i},1);save();renderAll()">Eliminar</button></div>`).join('')}
+function addFilling(){let f=fn.value.trim();if(f&&!db.fillings.includes(f)){db.fillings.push(f);save();fn.value='';renderAll()}}
+function renderFillings(){fillings.innerHTML=db.fillings.map((f,i)=>`<button style="margin:4px;padding:7px" onclick="db.fillings.splice(${i},1);save();renderAll()">${f} ×</button>`).join('')}
+function addEmployee(){let n=en.value.trim(),p=ep.value.trim();if(n&&p){db.employees.push({id:Date.now(),name:n,pin:p,role:'cashier'});save();en.value=ep.value='';loginList();renderEmployees()}}
+function renderEmployees(){employees.innerHTML=db.employees.map(e=>`<div style="padding:7px">${e.name} — ${e.role}</div>`).join('')}
+function logoUpload(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{db.logo=r.result;save();logo()};r.readAsDataURL(f)}
+function renderAll(){renderMenu();renderOrder();renderSales();renderProducts();renderFillings();renderEmployees();logo()}
+loginList();logo();renderOrder();
+</script></body></html>
